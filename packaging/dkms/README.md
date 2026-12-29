@@ -33,7 +33,7 @@ package also ships a **boot-time DT overlay**.
 | `dkms.conf` | DKMS config — two modules (`rk_vcodec`, `rga3`), `AUTOINSTALL=yes`. |
 | `kbuild/{Kbuild,mpp.Kbuild,rga3.Kbuild}` | Self-contained out-of-tree Kbuilds (see below). |
 | `compat/` | Stock-kernel shims: `rk-dkms-compat.h`, `asm/dma-iommu.h`, `linux/version.h`, `soc/rockchip/rockchip_iommu.h`, `soc/rockchip/vsi_iommu.h`, and `uapi/linux/rk-mpp.h`. |
-| `overlay/rk3588-rock5b-vcodec.dts` | Boot-time DT overlay (encoder + decoder + CCU + RGA + aliases). |
+| `overlay/rk3588-rock5b-vcodec.dts` | Boot-time DT overlay (encoder + decoder + AV1 + CCU + RGA + aliases). |
 | `deb/DEBIAN/{control,postinst,prerm}` | The `.deb`: `dkms add/build/install` + overlay install. |
 | `build-deb.sh` | Stages source from the kernel tree, compiles the overlay, assembles the `.deb`. `clean` removes `build/`. |
 | `build/` | *(gitignored, disposable)* staging tree + built `.deb`/`.dtbo` from the last run — never committed ([binary policy](../README.md#binary-policy)). |
@@ -84,7 +84,7 @@ too for non-root `/dev/mpp_service` + `/dev/dma_heap/*` + `/dev/rga` access.
 - **The vendor `CONFIG_ROCKCHIP_MPP_*` / `_RGA_*` symbols don't exist in a host
   kernel config**, so the in-tree `obj-$(CONFIG_…)` selection can't fire. The
   Kbuilds list the objects explicitly and `-D` the symbols the C code `#ifdef`s
-  on (encoder + decoder + RGA + procfs; **devfreq off**).
+  on (encoder + decoder + AV1 decoder + RGA + procfs; **devfreq off**).
 - **`-I compat` + force-included QoS shim + `-DMPP_VERSION`** — same as the
   in-tree build ([forward-port guide](../../kernel-versions/docs/vendor-forward-port.md)).
 - **Stock-kernel compat layer.** The forward-port expects kernel-core changes
@@ -133,6 +133,10 @@ resets it.)
    RK3588 tree; if a core comes up with the wrong `core_id` on your board, the
    alias fragment is the first thing to check.
 3. **Stock-Armbian assumption:** the overlay *converts in place* Armbian's
-   media-0001 V4L2 `vdec0`/`vdec1`/`rga` nodes (present on `rockchip64-current`).
+   media-0001 V4L2 `vdec0`/`vdec1`/`rga` nodes (present on `rockchip64-current`)
+   and the mainline `av1d` node to the vendor `rockchip,av1-decoder` binding.
    On a vanilla mainline kernel without those nodes, use the inline DT from
    [vanilla-kernel guide](../../kernel-versions/docs/vanilla-kernel.md) instead.
+   The overlay therefore replaces the mainline V4L2 AV1 node with the MPP AV1
+   decoder; VSI-IOMMU fault hooks remain absent in the stock-kernel compat
+   layer.

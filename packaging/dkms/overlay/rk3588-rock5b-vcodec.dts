@@ -2,13 +2,14 @@
 /*
  * Boot-time device-tree overlay for the rk3588-vcodec-dkms package.
  *
- * Wires up the vendor MPP encoder (VEPU580) + decoder (VDPU381) + RGA3/RGA2
- * nodes so the DKMS modules (rk_vcodec.ko, rga3.ko) bind, on a STOCK Armbian
- * rockchip64 kernel. That kernel carries Armbian's media-0001 V4L2 nodes
- * (vdec0/vdec1 + their IOMMUs + SRAM RCB pools, and rga@fdb80000), which this
- * overlay CONVERTS IN PLACE to the vendor binding -- identical to the validated
- * in-tree DT (patches/02), just expressed as an overlay. The encoder, the RGA3
- * cores and the rkvdec CCU are purely additive (mainline ships no node for them).
+ * Wires up the vendor MPP encoder (VEPU580) + decoder (VDPU381) + AV1 decoder
+ * + RGA3/RGA2 nodes so the DKMS modules (rk_vcodec.ko, rga3.ko) bind, on a
+ * STOCK Armbian rockchip64 kernel. That kernel carries Armbian's media-0001
+ * V4L2 nodes (vdec0/vdec1 + their IOMMUs + SRAM RCB pools, and rga@fdb80000)
+ * plus the mainline av1d node, which this overlay CONVERTS IN PLACE to the
+ * vendor binding -- identical to the validated in-tree DT (patches/02), just
+ * expressed as an overlay. The encoder, the RGA3 cores and the rkvdec CCU are
+ * purely additive (mainline ships no node for them).
  *
  * Enable:  add  rk3588-rock5b-vcodec  to  user_overlays=  in /boot/armbianEnv.txt
  *          then reboot.
@@ -21,7 +22,8 @@
  *
  * Requires a base DTB built with symbols (Armbian builds DTBs with `-@`), and
  * that the base carries the media-0001 labels: vdec0, vdec1, vdec0_mmu,
- * vdec1_mmu, vdec0_sram, vdec1_sram, rga.
+ * vdec1_mmu, vdec0_sram, vdec1_sram, rga, plus the mainline av1d and
+ * av1d_mmu labels.
  */
 /dts-v1/;
 /plugin/;
@@ -273,6 +275,28 @@
 
 &vdec1_mmu {
 	rockchip,disable-mmu-reset;
+	status = "okay";
+};
+
+/* ---- convert the mainline Hantro AV1 decoder node to the vendor binding ---- */
+&av1d {
+	compatible = "rockchip,av1-decoder";
+	reg = <0x0 0xfdc70000 0x0 0x800>,
+	      <0x0 0xfdc80000 0x0 0x400>,
+	      <0x0 0xfdc90000 0x0 0x400>;
+	reg-names = "vcd", "cache", "afbc";
+	interrupts = <GIC_SPI 108 IRQ_TYPE_LEVEL_HIGH 0>,
+		     <GIC_SPI 107 IRQ_TYPE_LEVEL_HIGH 0>,
+		     <GIC_SPI 106 IRQ_TYPE_LEVEL_HIGH 0>;
+	interrupt-names = "irq_av1d", "irq_cache", "irq_afbc";
+	clock-names = "aclk_vcodec", "hclk_vcodec";
+	rockchip,normal-rates = <400000000>, <400000000>;
+	resets = <&cru SRST_A_AV1>, <&cru SRST_P_AV1>;
+	reset-names = "video_a", "video_h";
+	iommus = <&av1d_mmu>;
+	rockchip,srv = <&mpp_srv>;
+	rockchip,taskqueue-node = <11>;
+	rockchip,skip-pmu-idle-request;
 	status = "okay";
 };
 
