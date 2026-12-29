@@ -32,6 +32,7 @@ package also ships a **boot-time DT overlay**.
 |------|------|
 | `dkms.conf` | DKMS config — two modules (`rk_vcodec`, `rga3`), `AUTOINSTALL=yes`. |
 | `kbuild/{Kbuild,mpp.Kbuild,rga3.Kbuild}` | Self-contained out-of-tree Kbuilds (see below). |
+| `compat/` | Stock-kernel shims: `rk-dkms-compat.h`, `asm/dma-iommu.h`, `linux/version.h`, `soc/rockchip/rockchip_iommu.h`, `soc/rockchip/vsi_iommu.h`, and `uapi/linux/rk-mpp.h`. |
 | `overlay/rk3588-rock5b-vcodec.dts` | Boot-time DT overlay (encoder + decoder + CCU + RGA + aliases). |
 | `deb/DEBIAN/{control,postinst,prerm}` | The `.deb`: `dkms add/build/install` + overlay install. |
 | `build-deb.sh` | Stages source from the kernel tree, compiles the overlay, assembles the `.deb`. `clean` removes `build/`. |
@@ -86,6 +87,13 @@ too for non-root `/dev/mpp_service` + `/dev/dma_heap/*` + `/dev/rga` access.
   on (encoder + decoder + RGA + procfs; **devfreq off**).
 - **`-I compat` + force-included QoS shim + `-DMPP_VERSION`** — same as the
   in-tree build ([forward-port guide](../../kernel-versions/docs/vendor-forward-port.md)).
+- **Stock-kernel compat layer.** The forward-port expects kernel-core changes
+  that a stock kernel does not expose (`iommu_dma_get_iova_domain()`,
+  `reserve_iova_exclusive()`, Rockchip/VSI provider hooks, and
+  `uapi/linux/rk-mpp.h`). `compat/` is copied into the staged source and
+  `rk-dkms-compat.h` is force-included. The provider fault/IRQ hooks are
+  no-ops in this build, so codec fault handling falls back to the in-tree
+  IOMMU drivers.
 - **The devfreq re-guard is mandatory for OOT.** The encoder gated its custom
   devfreq governor — and the *private* `drivers/devfreq/governor.h` — on
   `CONFIG_PM_DEVFREQ` (host `=y`), which isn't shippable OOT and whose struct

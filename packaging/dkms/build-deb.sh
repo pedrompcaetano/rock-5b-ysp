@@ -72,6 +72,11 @@ cp -r "$KSRC/rga3/." "$SRC/rga3/"
 # left in the kernel tree by an in-tree build — DKMS must start from clean source.
 find "$SRC" -type f ! -name '*.c' ! -name '*.h' -delete
 find "$SRC" -depth -type d -empty -delete
+
+echo "== install stock-kernel compat headers =="
+mkdir -p "$SRC/mpp/compat"
+cp -r "$DIR/compat/." "$SRC/mpp/compat/"
+
 # the re-guard (patches/01) must be present so governor.h is never pulled OOT
 if grep -q '^#ifdef CONFIG_PM_DEVFREQ$' "$SRC/mpp/mpp_rkvenc2.c"; then
   echo "ERROR: staged mpp_rkvenc2.c still has a bare CONFIG_PM_DEVFREQ guard —"

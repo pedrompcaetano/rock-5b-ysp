@@ -8,6 +8,7 @@
 ccflags-y += -I$(src)/compat
 ccflags-y += -DMPP_VERSION=\"6.18-7.2-dkms\"
 ccflags-y += -include $(src)/compat/rockchip_qos_compat.h
+ccflags-y += -include $(src)/compat/rk-dkms-compat.h
 ccflags-y += -DCONFIG_ROCKCHIP_MPP_SERVICE -DCONFIG_ROCKCHIP_MPP_RKVENC2 \
              -DCONFIG_ROCKCHIP_MPP_RKVDEC2 -DCONFIG_ROCKCHIP_MPP_PROC_FS
 
